@@ -2,6 +2,9 @@
 
 **Implementation baseline v1.**
 
+For the detailed datapath of one RTL core instance, see
+[`mips32_5stage_core.md`](mips32_5stage_core.md).
+
 ```mermaid
 flowchart LR
     subgraph C[14 MIPS32 cores]
