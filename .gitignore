@@ -1,0 +1,32 @@
+# Build and simulator outputs
+/build/
+*.vvp
+*.out
+*.exe
+*.o
+*.obj
+*.tmp
+*.log
+
+# Waveforms
+*.vcd
+*.fst
+*.lxt
+*.lxt2
+
+# Generated trace and metric output (keep documentation/placeholders)
+/results/metrics/*
+!/results/metrics/README.md
+!/results/metrics/.gitkeep
+/results/traces/*
+!/results/traces/README.md
+!/results/traces/.gitkeep
+/results/reports/*
+!/results/reports/README.md
+!/results/reports/.gitkeep
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

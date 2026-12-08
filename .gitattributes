@@ -1,0 +1,6 @@
+* text=auto
+*.v text
+*.vh text
+*.md text
+*.py text
+*.ps1 text
