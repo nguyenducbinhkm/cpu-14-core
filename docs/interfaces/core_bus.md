@@ -13,7 +13,10 @@ are combinational.
 | `imem_addr` | output | 32 | Byte address; reset PC is `0x00400000`. |
 | `imem_data` | input | 32 | Combinational instruction word from this core's ROM. |
 | `imem_error` | input | 1 | Asserted when `imem_addr` is misaligned or outside the configured ROM range. |
-| `done` | output | 1 | Sticky after the core executes `syscall`. |
+| `retire_valid` | output | 1 | High for the cycle before the rising edge at which one instruction commits. |
+| `retire_pc` | output | 32 | PC of the instruction retiring; valid only with `retire_valid`. |
+| `retire_instr` | output | 32 | Encoding of the instruction retiring; valid only with `retire_valid`. |
+| `done` | output | 1 | Sticky when `syscall` retires at WB. |
 | `fault` | output | 1 | Sticky on unsupported instruction or bus error; distinct from `done`. |
 
 ## Instruction ROM
