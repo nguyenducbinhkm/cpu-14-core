@@ -27,3 +27,7 @@ contract, and affected tests.
 For any decision that changes this baseline, add a row or a dated entry with
 the decision, rationale, affected interfaces/tests, and reviewer(s). Do not
 silently let independent branches establish conflicting contracts.
+
+| Date | Decision | Rationale | Affected | Status / reviewer |
+| --- | --- | --- | --- | --- |
+| 2026-12-09 | Add LL/SC module ports: combinational `ll_sc_controller` + `reservation_table14` storage, driven by `bus_ctrl` in the response cycle (`docs/architecture/ll_sc_protocol.md`, "Module ports"). | Baseline v1 defined LL/SC behavior but not the module boundary; Task 2 and Task 3 need a shared port list before coding `bus_ctrl`. Keeps one transaction controller. | `bus_ctrl.v`, `rtl/sync/*`, `tb_reservation_table14`, `tb_ll_sc` | Proposed (Task 3); pending Task 2 review |
