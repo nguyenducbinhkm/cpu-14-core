@@ -1,5 +1,7 @@
 `include "memory_map.vh"
 
+`timescale 1ns/1ps
+
 module local_instruction_rom #(
     parameter DEPTH     = `IMEM_DEPTH_DEFAULT,
     parameter BASE_ADDR = `IMEM_BASE,

@@ -1,12 +1,13 @@
 // tb_ll_sc.v
 //
-// LL/SC integration test: the real rtl/sync/ll_sc_controller.v and
-// rtl/sync/reservation_table14.v driven by a cycle-accurate reference bus
+// LL/SC stress test: the real rtl/sync/ll_sc_controller.v and
+// rtl/sync/reservation_table14.v are driven by a cycle-accurate reference bus
 // written in this testbench from the baseline contracts:
 //   docs/interfaces/data_bus.md, docs/architecture/interconnect_protocol.md,
 //   docs/architecture/ll_sc_protocol.md ("Module ports").
-// The reference bus stands in for Task 2's bus_ctrl until it exists; it is
-// not RTL and is not meant to be reused as one.
+// The reference bus is a testbench model, not RTL. Actual bus_ctrl-to-LL/SC
+// wiring is exercised by tb_bus_ctrl, which instantiates the production bus,
+// RAM, reservation table, and LL/SC controller.
 //
 // Run from the repository root:
 //   iverilog -g2012 -o build/tb_ll_sc.vvp rtl/sync/reservation_table14.v \

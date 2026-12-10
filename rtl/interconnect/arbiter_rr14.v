@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+
 module arbiter_rr14 (
     input  wire        clk,
     input  wire        reset,

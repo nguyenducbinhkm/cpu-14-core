@@ -45,6 +45,12 @@ response cycle. Ordinary writes and successful SC writes commit at the
 response edge. The SC decision is stable for that response cycle. No core may
 issue a second request before its first response.
 
+`bus_ctrl` contains the LL/SC controller and the 14-entry reservation table.
+It evaluates the captured owner/address/operation during the response cycle,
+uses that result to form `rsp_sc_success` and gate `ram_wr_en`, and applies the
+reservation update on the same response edge as the RAM write. No external
+module may override the SC decision.
+
 ## Reset and errors
 
 Reset is synchronous active-high. It aborts an in-flight transaction without

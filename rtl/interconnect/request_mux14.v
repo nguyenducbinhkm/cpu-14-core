@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+
 module request_mux14 (
     input  wire [3:0]   sel_id,
     input  wire [13:0]  req_valid,
