@@ -6,7 +6,7 @@ Tài liệu này tóm tắt trạng thái code hiện tại trong repository đ�
 
 - **Task 1:** Core MIPS32 5 tầng và regression đơn nhân đã có; đối chiếu MARS/reference còn cần hoàn tất.
 - **Task 2 + Task 3:** Arbiter, bus, memory và LL/SC RTL đã nối với nhau; regressions riêng và bus-level LL/SC integration test pass.
-- **Task 4:** `rtl/system/core_array14.v`, `system_top.v`, 14-core system testbench và đo hiệu năng chưa được triển khai.
+- **Task 4:** `core_array14.v`, `system_top.v`, system testbench, LL/SC workload, optional event trace, and per-core metrics are implemented. The 14-core workload passes; MARS comparison and broader workload coverage remain open.
 
 ## 2. Chi tiết các module Task 2 đã có
 

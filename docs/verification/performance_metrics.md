@@ -27,3 +27,10 @@ with every result.
 Every result records program/image hash, simulator and version, configuration,
 seed/schedule if any, cycle window, and raw counters. Do not compare runs with
 different programs, windows, or metric definitions.
+
+`scripts/run_system_tests.ps1` produces per-core counters and an aggregate row
+for the deterministic 14-core LL/SC increment workload. Use `-Performance` to
+select the performance-test wrapper; run separately with `-Trace` to emit the
+companion event CSV. The run is valid only when all 14 cores complete without
+fault and the shared counter equals 140. See
+[`system_results.md`](system_results.md) for the recorded baseline and limits.
