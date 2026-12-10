@@ -2,6 +2,9 @@
 
 **Implementation baseline v1:** Five in-order stages: IF, ID, EX, MEM, WB.
 
+For the RTL-derived datapath diagram and mapping to source files, see
+[`mips32_5stage_core.md`](mips32_5stage_core.md).
+
 ## Stage and control-transfer rules
 
 - IF reads the local ROM combinationally at the byte-address PC.

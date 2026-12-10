@@ -1,0 +1,9 @@
+rtl/core/alu.v
+rtl/core/regfile.v
+rtl/core/imm_gen.v
+rtl/core/control_unit.v
+rtl/core/hazard_unit.v
+rtl/core/pipeline_registers.v
+rtl/core/cp0_min.v
+rtl/core/syscall_policy.v
+rtl/core/core.v

@@ -123,6 +123,8 @@ prj_cpu_14_core/
 │   │   ├── performance_metrics.md
 │   │   ├── system_trace_format.md
 │   │   └── tool_setup.md
+│   ├── tasks/
+│   │   └── TASK1_CORE_SPEC.md
 │   └── decisions/
 │       └── README.md
 ├── rtl/
@@ -245,6 +247,8 @@ prj_cpu_14_core/
 
 **Điều kiện bàn giao Task 1:** Một core tự chạy test độc lập, giữ bus signals ổn định đến cạnh accept, chỉ phát một giao dịch cho mỗi lệnh memory, không retire lặp khi chờ response, có `core.v` ports khớp chính xác `docs/interfaces/core_bus.md` và `data_bus.md`.
 
+Đặc tả Task 1 theo từng module, ISA, pipeline, test và ranh giới tích hợp nằm trong [`docs/tasks/TASK1_CORE_SPEC.md`](tasks/TASK1_CORE_SPEC.md).
+
 ### 4.2 Thành viên Task 2 — Interconnect và memory
 
 | Nhóm file                                        | Trách nhiệm                                                                                                                                        |
@@ -293,7 +297,8 @@ Contract v1 trong `docs/interfaces/core_bus.md` dùng clock chung, reset đồng
 bộ active-high, Core ID 4-bit (0–13), byte-addressed PC bắt đầu tại
 `0x00400000`, ROM combinational read, và một 32-bit hex word mỗi dòng.
 `syscall` retire tại WB để bật sticky `done`; unsupported instruction hoặc
-instruction fetch sai địa chỉ bật sticky `fault`. Port names/timing ở tài liệu
+instruction fetch sai địa chỉ bật sticky `fault`. `retire_valid/pc/instr` là
+các port quan sát WB công khai cho test và metric. Port names/timing ở tài liệu
 interface là nguồn chân lý.
 
 ### 5.2 Core ↔ Data Bus
@@ -346,6 +351,7 @@ Monitor phải có thể bật/tắt bằng tham số/plusarg để regression t
 | `verification/performance_metrics.md`   | IPC, retired count, stall cycles, throughput, fairness, run window, sampling rules.                                          |
 | `verification/system_trace_format.md`   | Trace event schema/version, event timing, field definitions, file naming, size controls and reproducibility metadata.        |
 | `verification/tool_setup.md`            | Simulator, Python, GTKWave, MARS: phiên bản được nhóm xác nhận, cách cài, kiểm tra cài đặt và lệnh gọi từ scripts.           |
+| `tasks/TASK1_CORE_SPEC.md` | Phạm vi Task 1, module core, behavior, interface, kiểm thử và dependency với Task 2–4. |
 | `decisions/README.md`                   | Danh mục quyết định còn mở/đã chốt; các quyết định ảnh hưởng interface được ghi ngày, lý do và người duyệt.                  |
 
 ## 7. Kiểm thử và nghiệm thu theo tầng
@@ -483,11 +489,11 @@ nhóm phải xác nhận các contract này. Thay đổi sau khi interface đã 
 
 ### Task 1
 
-- [ ] MIPS32 subset được map thành decode và testcase.
-- [ ] 5 tầng hoạt động với forwarding, load-use, flush, memory stall.
-- [ ] `core.v` tuân thủ bus interface chung.
-- [ ] Single-core tests pass và có so sánh MARS/reference.
-- [ ] CP0/syscall behavior tối thiểu có văn bản và test nếu vẫn nằm trong scope.
+- [x] MIPS32 subset được map thành decode và testcase.
+- [x] 5 tầng hoạt động với forwarding, load-use, flush, memory stall.
+- [x] `core.v` tuân thủ bus interface chung, gồm port quan sát retire.
+- [ ] Single-core tests pass và có so sánh MARS/reference (testbench hiện tại pass; MARS version/image comparison chưa chạy).
+- [x] CP0/syscall behavior tối thiểu có văn bản và test nếu vẫn nằm trong scope.
 
 ### Task 2
 
@@ -542,4 +548,4 @@ nhóm phải xác nhận các contract này. Thay đổi sau khi interface đã 
 
 ---
 
-**Lưu ý trạng thái:** Workbook đánh dấu một số phần Task 1 đã làm và Task 1.4 đang làm. Tài liệu này chỉ sắp xếp đích đến repository; trạng thái thực tế của source phải được xác nhận sau khi nhóm đưa các file hiện có vào repository và chạy lại regression theo MIPS32.
+**Lưu ý trạng thái:** Task 1 core RTL và regression cơ sở hiện có trong repository. MARS comparison, interconnect/memory, reservation/LL-SC controller và 14-core system integration vẫn cần được hoàn thiện và xác minh trước nghiệm thu toàn dự án.

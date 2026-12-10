@@ -6,9 +6,10 @@ The project structure and intended scope are described in
 
 ## Current status
 
-This is the repository bootstrap stage. The working architecture and interface
-baseline is documented; RTL, testbenches, build scripts, and executable tests
-have not been added yet.
+Task 1's single-core RTL, unit tests, integration regression, filelists, and
+runner are implemented against the working v1 contracts. Interconnect/shared
+memory, LL/SC reservation control, 14-core integration, and full-system tests
+remain for the other tasks.
 
 ## Project scope
 
@@ -34,7 +35,9 @@ proposed change must be reviewed and reflected in the affected tests.
 
 ## Build and tests
 
-Build and test scripts have not been added yet. The working HDL baseline is
+Task 1's core checks can be run from the repository root with
+`.\scripts\run_core_tests.ps1` on Windows PowerShell. Other task and full-system
+test runners will be added with their modules. The working HDL baseline is
 Verilog-2001 with Icarus Verilog/`vvp`; exact versions and verified commands
 must be recorded in [`docs/verification/tool_setup.md`](docs/verification/tool_setup.md)
 before publishing regression or benchmark results.

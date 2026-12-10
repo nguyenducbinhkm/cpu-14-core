@@ -16,6 +16,17 @@ versions and verified commands here. Do not commit simulator/tool binaries.
 - `make test` and platform-specific runner equivalents should use the same
   source filelists and pass/fail rules.
 
+## Task 1 core regression
+
+From the repository root on Windows PowerShell, run:
+
+```powershell
+.\scripts\run_core_tests.ps1
+```
+
+The script runs the ALU unit test and the single-core integration regression.
+It writes temporary simulator executables under the ignored `build/` folder.
+
 ## Version record
 
 | Tool | Baseline | Verified version/command |
