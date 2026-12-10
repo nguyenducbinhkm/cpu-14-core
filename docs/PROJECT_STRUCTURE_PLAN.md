@@ -517,19 +517,22 @@ nhóm phải xác nhận các contract này. Thay đổi sau khi interface đã 
 - [x] `ll` tạo reservation và `sc` trả status/ghi RAM đúng qua RTL bus thật.
 - [x] Contending SC chỉ có một giao dịch thành công; stress test tăng counter chính xác với 2 và 14 requester.
 
-Task 2–3 acceptance trên là ở mức module/interconnect: test 14 ROM instance dùng pattern riêng, còn test ROM file-backed xác minh `INIT_FILE` cho các image mẫu. Việc chạy 14 core MIPS thật từ 14 chương trình và kiểm tra toàn `system_top` vẫn thuộc Task 4.
+Task 2–3 acceptance trên là ở mức module/interconnect: test 14 ROM instance dùng pattern riêng, còn test ROM file-backed xác minh `INIT_FILE` cho các image mẫu. Task 4 hiện đã chạy 14 core MIPS thật qua các ROM instance riêng trên một workload SPMD; mở rộng thêm workload và đối chiếu MARS vẫn là phần xác minh tiếp theo.
 
 ### Task 4
 
-- [ ] Top-level 14 core compile và chạy từ ROM riêng.
-- [ ] System test có timeout, completion, scoreboard/invariant.
-- [ ] MARS/reference procedure và input image có thể tái tạo.
-- [ ] VCD có cấu hình dump đủ tín hiệu để debug, nhưng không commit mặc định.
-- [ ] Sơ đồ khối Mermaid thể hiện core array, local ROM, interconnect, shared RAM và LL/SC.
-- [ ] System trace tùy chọn ghi sự kiện theo schema có version, core ID và cycle; ghi nhận giao dịch đúng một lần.
-- [ ] Script metric có thể tạo summary có cấu hình/source rõ; timeline visualization được đánh dấu tiện ích tùy chọn.
-- [ ] IPC, stall, retired count và fairness được tính theo định nghĩa chung.
-- [ ] Báo cáo nêu limitation và cấu hình mô phỏng.
+- [x] Top-level 14 core compile và chạy từ ROM riêng.
+- [x] System test có timeout, completion, scoreboard/invariant.
+- [x] Source Assembly và machine image của workload hệ thống được lưu, hash được ghi nhận.
+- [ ] MARS/reference comparison của workload hệ thống đã chạy và có kết quả độc lập.
+- [x] VCD có cấu hình dump đủ tín hiệu để debug, nhưng không commit mặc định.
+- [x] Sơ đồ khối Mermaid thể hiện core array, local ROM, interconnect, shared RAM và LL/SC.
+- [x] System trace tùy chọn ghi sự kiện theo schema có version, core ID và cycle; ghi nhận giao dịch đúng một lần.
+- [x] Script metric có thể tạo summary có cấu hình/source rõ; timeline visualization được đánh dấu tiện ích tùy chọn.
+- [x] IPC, stall, retired count và fairness được tính theo định nghĩa chung.
+- [x] Báo cáo nêu limitation và cấu hình mô phỏng.
+
+System-level result and known limitations: [`docs/verification/system_results.md`](verification/system_results.md).
 
 ## 13. Rủi ro và cách giảm thiểu
 
@@ -557,4 +560,4 @@ Task 2–3 acceptance trên là ở mức module/interconnect: test 14 ROM insta
 
 ---
 
-**Lưu ý trạng thái:** Task 1 core RTL và regression cơ sở hiện có trong repository. MARS comparison, interconnect/memory, reservation/LL-SC controller và 14-core system integration vẫn cần được hoàn thiện và xác minh trước nghiệm thu toàn dự án.
+**Lưu ý trạng thái:** Task 1–3 regression và Task 4 system integration/workload baseline đã được xác minh. Đối chiếu MARS/reference và mở rộng workload hệ thống ngoài bài LL/SC smoke test vẫn còn mở; xem [`docs/verification/system_results.md`](verification/system_results.md).

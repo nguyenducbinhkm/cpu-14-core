@@ -23,6 +23,20 @@ Emit acceptance and completion once at their defined handshake/completion
 edges; do not record each stalled cycle as a new request. Because grant is the
 acceptance handshake in v1, do not emit a redundant `mem_grant` event.
 
+The Task 4 monitor writes these columns:
+
+```text
+cycle,event_index,event,core_id,pc,instruction,address,read_write,response,ll_sc_status,error,data
+```
+
+Unused event-specific columns are empty. `mem_req_accept` records the accepted
+request and write data; `mem_complete` records its response, error flag, and
+read data. `ll_reserve`, `sc_success`, and `sc_fail` are emitted at the same
+completion edge as their corresponding `mem_complete`. Core completion and
+fault events are sampled after that edge. The monitor observes top-level core
+retire and bus ports and is enabled with `+TRACE`; it does not inspect private
+core state.
+
 The monitor is disabled by default and enabled explicitly by a testbench
 parameter/plusarg. CSV is the initial interchange format; add another format
 only when there is a concrete consumer.

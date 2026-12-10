@@ -11,6 +11,16 @@ no core asserts `fault`, and there is no timeout.
 
 ## Invariants
 
+### Task 4 system-level smoke workload
+
+`system_atomic_increment.asm` uses a fixed 11-word image and performs ten
+successful LL/SC increments per core on the shared word at `0x10010000`.
+With all 14 cores enabled and the data RAM initialized to zero, the system
+testbench requires every core to complete without fault and the final counter
+to equal `140` (`0x0000008C`). The runner hashes the exact `.hex` image and
+records it with the simulator/configuration in the generated metrics and trace.
+This RTL system test is not a MARS comparison.
+
 | Program | Word (address) | Expected after all N cores are done |
 | --- | --- | --- |
 | `atomic_add` | `counter` (`0x10010000`) | `N*K` |

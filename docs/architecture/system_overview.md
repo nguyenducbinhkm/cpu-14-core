@@ -33,3 +33,10 @@ The deliberately conservative single-outstanding bus is the v1 correctness
 baseline. Optimize throughput only after the functional and atomicity tests
 pass; any change to transaction concurrency must update the bus and LL/SC
 contracts and their tests together.
+
+The synthesizable integration is `rtl/system/system_top.v`. Each core has a
+separately parameterized local ROM image; the default system workload uses one
+SPMD image in all 14 ROM instances. `tb/system/tb_system_top.v` verifies that
+all cores complete and that the shared LL/SC counter reaches 140. Run
+`scripts/run_system_tests.ps1`; optional trace and performance outputs are
+described in the verification documents.

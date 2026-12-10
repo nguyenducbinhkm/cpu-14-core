@@ -38,12 +38,17 @@ non-zero process exit on failure.
 
 ## System acceptance
 
-- Instantiate all 14 cores with distinct instruction ROM images and one shared
-  RAM.
+- Instantiate all 14 cores, each with an independently parameterized local
+  instruction ROM (the SPMD workload may load the same image into each ROM),
+  and one shared RAM.
 - Require every expected core to assert `done`; any `fault`, X/Z on a
   correctness-critical control, or timeout fails the test.
 - Check final shared-memory invariants rather than assuming a particular
   instruction interleaving.
+- Run the Task 4 LL/SC increment workload through `system_top`; require exactly
+  ten successful increments per core and final counter value 140.
+- Record per-core retire, request, stall, wait/fairness, and LL/SC counters;
+  optionally emit the versioned system event trace.
 - Run the same deterministic input/configuration twice and compare final
   architectural results.
 - Optional traces/waveforms must not change the functional result.

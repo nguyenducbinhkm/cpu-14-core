@@ -6,10 +6,12 @@ The project structure and intended scope are described in
 
 ## Current status
 
-Task 1's single-core RTL, unit tests, integration regression, filelists, and
-runner are implemented against the working v1 contracts. Interconnect/shared
-memory, LL/SC reservation control, 14-core integration, and full-system tests
-remain for the other tasks.
+Task 1's single-core RTL and Task 2/3 interconnect, shared memory, and LL/SC
+regressions are implemented against the working v1 contracts. Task 4 now
+includes the 14-core system top, a shared-memory LL/SC integration workload,
+system checks, optional event tracing, and metric output. The workload passes
+its final-state test; MARS comparison and broader system workload coverage
+remain open (see [`docs/verification/system_results.md`](docs/verification/system_results.md)).
 
 ## Project scope
 
@@ -30,17 +32,25 @@ proposed change must be reviewed and reflected in the affected tests.
 - `rtl/`: synthesizable RTL modules.
 - `tb/`: unit, integration, and system testbenches.
 - `programs/`: assembly sources, instruction images, and expected results.
-- `scripts/`, `filelists/`: simulation support, to be added during bootstrap.
+- `scripts/`, `filelists/`: simulator runners and source lists.
 - `results/`, `waves/`: generated outputs; large/generated files are not tracked.
 
 ## Build and tests
 
-Task 1's core checks can be run from the repository root with
-`.\scripts\run_core_tests.ps1` on Windows PowerShell. Other task and full-system
-test runners will be added with their modules. The working HDL baseline is
-Verilog-2001 with Icarus Verilog/`vvp`; exact versions and verified commands
-must be recorded in [`docs/verification/tool_setup.md`](docs/verification/tool_setup.md)
-before publishing regression or benchmark results.
+Run the relevant regression from the repository root on Windows PowerShell:
+
+```powershell
+.\scripts\run_core_tests.ps1
+.\scripts\run_interconnect_tests.ps1
+.\scripts\run_llsc_tests.ps1
+.\scripts\run_system_tests.ps1 -Trace
+.\scripts\run_system_tests.ps1 -Performance
+```
+
+The system runner writes generated metrics and optional trace CSV files under
+`results/`; `-DumpWave` creates an ignored VCD under `waves/`. The working HDL
+baseline is Verilog-2001 with Icarus Verilog/`vvp`; exact versions and verified
+commands are recorded in [`docs/verification/tool_setup.md`](docs/verification/tool_setup.md).
 
 ## Contributing
 
