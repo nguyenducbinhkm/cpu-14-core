@@ -31,8 +31,8 @@ It writes temporary simulator executables under the ignored `build/` folder.
 
 | Tool | Baseline | Verified version/command |
 | --- | --- | --- |
-| HDL | Verilog-2001 | Record before first regression. |
-| Simulator | Icarus Verilog + `vvp` | Record `iverilog -V` and `vvp -V`. |
-| Waveform viewer | GTKWave (optional) | Record version if used for a report/demo. |
+| HDL | Verilog-2001 | `iverilog -g2001 -Wall` |
+| Simulator | Icarus Verilog + `vvp` | `Icarus Verilog version 14.0 (devel)`, `vvp 14.0 (devel)` |
+| Waveform viewer | GTKWave (optional) | Not installed on current host; VCD dump supported via `-DumpWave` |
 | ISA reference | MARS, delayed branching off | Record exact version and launch/configuration. |
 | Python | Only if scripts require it | Record version when a Python script is introduced. |
