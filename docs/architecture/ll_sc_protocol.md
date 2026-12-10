@@ -33,13 +33,16 @@ LL/SC operations return an error and do not change reservations or RAM.
 Cover LL/SC success, no-reservation failure, failed SC after an external
 write, repeated SC, reset, and two-core contention in tests.
 
-## Module ports (draft v1 — pending Task 2 review)
+## Module integration (baseline v1)
 
 The LL/SC logic is split into two modules. `bus_ctrl` (Task 2) remains the only
 transaction controller: it captures the request, instantiates both modules,
 drives their inputs from the captured transaction, and uses their outputs to
 gate the RAM write and build the response. There is no second atomic
-controller.
+controller. In the RTL, `bus_ctrl` owns `u_ll_sc_controller` and
+`u_reservation_table`; LL/SC decision/update signals are internal and are not
+left as external integration inputs. The bus controller's public interface
+therefore does not accept a manually supplied SC-success/allow signal.
 
 | Module | Role |
 | --- | --- |
@@ -120,5 +123,6 @@ together with `clr_en` or `inv_en`, so the order only matters for robustness.
 | `sc`, no match | cleared | unchanged | no, `rsp_sc_success = 0` |
 
 `res_valid` and `res_word_addr` are module outputs so that unit tests,
-`tb_ll_sc`, and GTKWave can observe reservation state without reaching into
-private RTL names.
+`tb_ll_sc`, and GTKWave can observe reservation state. The bus-level
+integration test checks behavior through the real request/response interface;
+it does not depend on private reservation-table hierarchy.

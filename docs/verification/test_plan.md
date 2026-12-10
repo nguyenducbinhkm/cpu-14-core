@@ -15,6 +15,11 @@ non-zero process exit on failure.
 - **Reservation table/LL-SC:** LL set/replacement, SC success and failure,
   repeated SC, invalidation by same-core and other-core stores, reset, and
   contending cores.
+- **Task 2 + Task 3 bus integration:** `tb_bus_ctrl` instantiates the production
+  bus controller and shared RAM; the bus controller contains the production
+  LL/SC controller and reservation table. Verify LL/SC success/failure,
+  external-store invalidation, simultaneous SC contention, response routing,
+  and reset abort through the real request/response path.
 
 ## Integration tests
 
@@ -27,6 +32,9 @@ non-zero process exit on failure.
   transaction is lost or duplicated.
 - **LL/SC contention:** Force two or more cores to reserve and conditionally
   update the same word. Check outcomes against the serialized accepted order.
+  `tb_ll_sc` also stress-tests 2- and 14-requester LL/SC retry agents against a
+  cycle-accurate reference bus; this supplements, but does not replace, the
+  production bus-level test above.
 
 ## System acceptance
 

@@ -1,17 +1,12 @@
 # Project Context & Architecture Walkthrough (`context.md`)
 
-Tài liệu này tóm tắt trạng thái code hiện tại trong repository để các thành viên Task 1, Task 3 và Task 4 nắm nhanh kiến trúc đã triển khai và cách ghép nối.
+Tài liệu này tóm tắt trạng thái code hiện tại trong repository để các thành viên Task 1–4 nắm nhanh kiến trúc đã triển khai và cách ghép nối.
 
 ## 1. Trạng thái hiện tại của Repository
 
-- **Đã hoàn thành & kiểm thử (Task 2 — Interconnect & Memory):**
-  - Toàn bộ RTL trong `rtl/memory/` và `rtl/interconnect/`.
-  - Filelist `filelists/rtl_interconnect.f` và script `scripts/run_interconnect_tests.ps1`.
-  - 4 bộ testbench (`tb_arbiter_rr14`, `tb_memory`, `tb_bus_ctrl`, `tb_interconnect`) pass 100% với `iverilog -g2001 -Wall` (0 cảnh báo).
-- **Chưa triển khai (đang chờ các task tiếp theo):**
-  - **Task 1 (`rtl/core/`):** Core MIPS32 5 tầng pipeline.
-  - **Task 3 (`rtl/sync/`):** `reservation_table14.v` và `ll_sc_controller.v`.
-  - **Task 4 (`rtl/system/`):** `core_array14.v`, `system_top.v`, system testbench và đo hiệu năng.
+- **Task 1:** Core MIPS32 5 tầng và regression đơn nhân đã có; đối chiếu MARS/reference còn cần hoàn tất.
+- **Task 2 + Task 3:** Arbiter, bus, memory và LL/SC RTL đã nối với nhau; regressions riêng và bus-level LL/SC integration test pass.
+- **Task 4:** `rtl/system/core_array14.v`, `system_top.v`, 14-core system testbench và đo hiệu năng chưa được triển khai.
 
 ## 2. Chi tiết các module Task 2 đã có
 
@@ -36,8 +31,8 @@ Tài liệu này tóm tắt trạng thái code hiện tại trong repository đ�
   - FSM 2 trạng thái: `S_IDLE` và `S_ACTIVE` (chỉ cho phép **1 giao dịch outstanding** trên toàn hệ thống).
   - **Chu kỳ T (`S_IDLE`):** Cấp `req_ready` one-hot cho requester thắng arbiter. Tại cạnh lên `T → T+1` (`accept_fire`), chốt `active_owner`, thông tin request, kiểm tra lỗi (`req_err`), và kích hoạt `ram_rd_en` nếu là lệnh đọc hợp lệ.
   - **Chu kỳ T+1 (`S_ACTIVE`):** Khóa `req_ready = 0`. Bật `rsp_valid` cho đúng `active_owner`. Nếu `!reset && !active_err`:
-    - `tx_commit = 1`
-    - Lệnh ghi hợp lệ (`sw` hoặc `sc` được `llsc_sc_allow = 1`) bật `ram_wr_en = 1` để ghi vào RAM tại cạnh lên `T+1 → T+2`.
+    - `ll_sc_controller` kiểm tra request đã chốt với `reservation_table14`.
+    - `ram_wr_en` chỉ bật với `sw` hợp lệ hoặc `sc` mà reservation khớp; `ll`, `sw` và `sc` cập nhật/invalidate reservation tại cùng response edge.
   - **Reset:** Đồng bộ active-high, ưu tiên cao hơn commit (hủy giao dịch đang `S_ACTIVE`, không phát `rsp_valid`, không ghi RAM).
 
 ## 3. Hướng dẫn ghép nối cho các Task còn lại
@@ -47,14 +42,14 @@ Tài liệu này tóm tắt trạng thái code hiện tại trong repository đ�
 - Ngay sau cạnh accept đó, core hạ `req_valid` và chờ xung `rsp_valid` ở chu kỳ kế tiếp (độ trễ cố định 1 chu kỳ, không có `rsp_ready`).
 - Lệnh fetch từ `local_instruction_rom` là tổ hợp (0 chu kỳ chờ).
 
-### Dành cho Task 3 (LL/SC Synchronization)
-`bus_ctrl.v` đã mở sẵn bộ cổng hook đồng bộ ở chu kỳ `S_ACTIVE`:
-- **Outputs từ `bus_ctrl` → Task 3:**
-  - `tx_commit`: `1` khi giao dịch trong `S_ACTIVE` hợp lệ và không bị `reset`.
-  - `tx_owner [3:0]`: Core ID (0–13) đang sở hữu giao dịch.
-  - `tx_addr [31:0]`: Địa chỉ word đã chốt.
-  - `tx_write`, `tx_ll`, `tx_sc`: Loại giao dịch đã chốt.
-- **Input từ Task 3 → `bus_ctrl`:**
-  - `llsc_sc_allow`: Tín hiệu tổ hợp từ `ll_sc_controller` (kiểm tra `reservation_table14` khớp `tx_owner` và `tx_addr`).
-  - Khi `tx_commit && tx_sc && llsc_sc_allow`, `bus_ctrl` tự động ghi RAM và trả `rsp_sc_success = 1`. Ngược lại trả `rsp_sc_success = 0` và không ghi RAM.
-  - Tại cạnh lên kết thúc `S_ACTIVE` (`tx_commit == 1`), Task 3 cập nhật bảng reservation (tạo reservation cho `ll`, xóa/invalidate theo `sw` hoặc `sc`).
+### Task 3 — LL/SC Synchronization
+
+`bus_ctrl` là transaction controller duy nhất và instantiate nội bộ
+`u_ll_sc_controller` cùng `u_reservation_table`. Không còn cổng hook cho
+module bên ngoài tự cấp `llsc_sc_allow`.
+
+- `ll` thiết lập reservation của owner khi response hoàn tất.
+- Mọi `sw` đã commit invalidate reservation cùng word.
+- `sc` kiểm tra reservation của owner, ghi RAM và trả success đồng thời tại response edge; mỗi attempt tiêu thụ reservation.
+- Reset xóa reservation; transaction lỗi không thay đổi RAM hoặc reservation.
+- Chạy `scripts/run_llsc_tests.ps1` để chạy test table, controller, bus-level integration thật và stress LL/SC reference-bus.

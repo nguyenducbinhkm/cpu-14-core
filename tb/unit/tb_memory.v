@@ -31,6 +31,33 @@ module tb_memory;
         .imem_error (rom1_err)
     );
 
+    // File-backed per-core ROM images
+    reg  [31:0] file_rom_addr;
+    wire [31:0] file_rom0_data;
+    wire [31:0] file_rom1_data;
+    wire        file_rom0_err;
+    wire        file_rom1_err;
+
+    local_instruction_rom #(
+        .DEPTH     (2),
+        .BASE_ADDR (`IMEM_BASE),
+        .INIT_FILE ("tb/fixtures/imem_core00.hex")
+    ) u_file_rom0 (
+        .imem_addr  (file_rom_addr),
+        .imem_data  (file_rom0_data),
+        .imem_error (file_rom0_err)
+    );
+
+    local_instruction_rom #(
+        .DEPTH     (2),
+        .BASE_ADDR (`IMEM_BASE),
+        .INIT_FILE ("tb/fixtures/imem_core01.hex")
+    ) u_file_rom1 (
+        .imem_addr  (file_rom_addr),
+        .imem_data  (file_rom1_data),
+        .imem_error (file_rom1_err)
+    );
+
     // Shared Data RAM
     reg         clk;
     reg         rd_en;
@@ -72,6 +99,18 @@ module tb_memory;
         for (i = 0; i < 16; i = i + 1) begin
             u_rom1.mem[i] = 32'hB100_0000 + i;
         end
+
+        // Per-core images load independently from their configured files
+        file_rom_addr = `IMEM_BASE;
+        #1;
+        `ASSERT_EQ(file_rom0_err, 1'b0, "File ROM0 base is valid");
+        `ASSERT_EQ(file_rom1_err, 1'b0, "File ROM1 base is valid");
+        `ASSERT_EQ(file_rom0_data, 32'h3C01_1234, "Core 0 image word 0");
+        `ASSERT_EQ(file_rom1_data, 32'h2402_002A, "Core 1 image word 0");
+        file_rom_addr = `IMEM_BASE + 32'd4;
+        #1;
+        `ASSERT_EQ(file_rom0_data, 32'h3421_5678, "Core 0 image word 1");
+        `ASSERT_EQ(file_rom1_data, 32'h0000_000C, "Core 1 image word 1");
 
         // 1. Combinational ROM0 boundaries & independence
         rom0_addr = `IMEM_BASE;

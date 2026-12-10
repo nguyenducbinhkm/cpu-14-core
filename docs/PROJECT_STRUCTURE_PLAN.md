@@ -169,12 +169,17 @@ prj_cpu_14_core/
 │   │   ├── tb_imm_gen.v
 │   │   ├── tb_hazard_unit.v
 │   │   ├── tb_arbiter_rr14.v
+│   │   ├── tb_memory.v
 │   │   ├── tb_bus_ctrl.v
+│   │   ├── tb_ll_sc_controller.v
 │   │   └── tb_reservation_table14.v
 │   ├── integration/
 │   │   ├── tb_core.v
 │   │   ├── tb_interconnect.v
 │   │   └── tb_ll_sc.v
+│   ├── fixtures/
+│   │   ├── imem_core00.hex
+│   │   └── imem_core01.hex
 │   └── system/
 │       ├── tb_system_top.v
 │       ├── tb_system_perf.v
@@ -195,6 +200,7 @@ prj_cpu_14_core/
 │   ├── run_unit_tests.ps1
 │   ├── run_core_tests.ps1
 │   ├── run_interconnect_tests.ps1
+│   ├── run_llsc_tests.ps1
 │   ├── run_system_tests.ps1
 │   ├── run_all.ps1
 │   ├── assemble_mars.ps1
@@ -269,8 +275,8 @@ prj_cpu_14_core/
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `rtl/sync/reservation_table14.v`                                | Trạng thái valid/address theo từng core, clear/invalidate theo protocol; quản lý index core hợp lệ 0–13.                                  |
 | `rtl/sync/ll_sc_controller.v`                                   | Kiểm tra reservation và phối hợp load-linked/store-conditional với bus transaction; cung cấp status cho core.                             |
-| `rtl/interconnect/bus_ctrl.v` integration                       | Kết hợp arbitration và atomicity, giữ thứ tự cần thiết; thay đổi bus controller qua PR phối hợp với Task 2, không tạo controller thứ hai. |
-| `tb/unit/tb_reservation_table14.v`, `tb/integration/tb_ll_sc.v` | LL/SC success/failure, invalidation do write khác core, tranh chấp simultaneous requests và reset.                                        |
+| `rtl/interconnect/bus_ctrl.v` integration                       | Là transaction controller duy nhất; instantiate LL/SC controller và reservation table, giữ thứ tự và atomicity. Thay đổi qua PR phối hợp với Task 2, không tạo controller thứ hai. |
+| `tb/unit/tb_reservation_table14.v`, `tb/unit/tb_ll_sc_controller.v`, `tb/unit/tb_bus_ctrl.v`, `tb/integration/tb_ll_sc.v` | LL/SC unit tests, bus/RAM integration, invalidation, contention và reset. |
 | `programs/asm/multicore/`                                       | Assembly kiểm thử spinlock, atomic add/swap/AND/OR nếu được đưa vào acceptance suite.                                                     |
 
 **Điều kiện bàn giao Task 3:** Các kiểm thử cho thấy không có hai SC cùng thành công trên cùng một reservation epoch khi transaction xung đột; reservation invalidate đúng địa chỉ và đúng core theo contract.
@@ -361,7 +367,8 @@ Monitor phải có thể bật/tắt bằng tham số/plusarg để regression t
 - **Core:** ALU các phép toán/biên signed, register file/x0, control decode, immediate, forwarding priority, load-use stall, flush, reset và memory freeze.
 - **Arbiter:** Từng requester đơn lẻ; tất cả 14 request cùng lúc; request liên tục; thay đổi request trong lúc chờ; wrap pointer từ 13 về 0; pointer invalid 14/15; reset.
 - **Bus controller/RAM:** Read/write, address decode, byte enable trong scope, response routing, latency/backpressure, no duplicate write.
-- **LL/SC:** Reservation set/clear, địa chỉ match/mismatch, invalidate từ write khác core, SC fail/success status.
+- **LL/SC:** Reservation set/clear, địa chỉ match/mismatch, invalidate từ write khác core, SC fail/success status; `tb_bus_ctrl` dùng controller, table, bus và RAM RTL thật.
+- **Task 2 + Task 3 integration:** `tb_bus_ctrl` nối bus controller thật với shared RAM và LL/SC logic nội bộ; `tb_ll_sc` giữ stress/reference-bus model để mở rộng số vòng contention.
 
 Unit test phải fail bằng `$fatal` hoặc cơ chế tương đương có non-zero exit; không dùng `$finish` như đường đi chung cho cả pass và fail.
 
@@ -497,18 +504,20 @@ nhóm phải xác nhận các contract này. Thay đổi sau khi interface đã 
 
 ### Task 2
 
-- [ ] Arbiter 14 request xử lý pointer 4-bit an toàn và round-robin.
-- [ ] Bus controller giữ quyền/giao dịch theo đúng protocol và không mất request.
-- [ ] Shared RAM và memory map nhất quán với core/ROM.
-- [ ] 14 local ROM image được ánh xạ đúng instance/core.
-- [ ] Fairness, routing, wait/stall và no-deadlock tests pass.
+- [x] Arbiter 14 request xử lý pointer 4-bit an toàn và round-robin.
+- [x] Bus controller giữ quyền/giao dịch theo đúng protocol và không mất request.
+- [x] Shared RAM và memory map nhất quán với core/ROM.
+- [x] 14 local ROM instance độc lập; test image file-backed cho các core mẫu.
+- [x] Fairness, routing, wait/stall, error và reset-abort tests pass.
 
 ### Task 3
 
-- [ ] Reservation valid/address lưu đủ cho 14 core.
-- [ ] Invalidation và reset clear tuân theo protocol.
-- [ ] `ll` tạo reservation và `sc` trả status/ghi RAM đúng.
-- [ ] Atomic operations/spinlock test thể hiện kết quả đúng khi contention.
+- [x] Reservation valid/address lưu đủ cho 14 core.
+- [x] Invalidation và reset clear tuân theo protocol.
+- [x] `ll` tạo reservation và `sc` trả status/ghi RAM đúng qua RTL bus thật.
+- [x] Contending SC chỉ có một giao dịch thành công; stress test tăng counter chính xác với 2 và 14 requester.
+
+Task 2–3 acceptance trên là ở mức module/interconnect: test 14 ROM instance dùng pattern riêng, còn test ROM file-backed xác minh `INIT_FILE` cho các image mẫu. Việc chạy 14 core MIPS thật từ 14 chương trình và kiểm tra toàn `system_top` vẫn thuộc Task 4.
 
 ### Task 4
 

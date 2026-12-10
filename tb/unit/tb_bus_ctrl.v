@@ -28,14 +28,6 @@ module tb_bus_ctrl;
     wire [31:0] ram_wr_data;
     wire [3:0]  ram_wr_be;
 
-    wire        tx_commit;
-    wire [3:0]  tx_owner;
-    wire [31:0] tx_addr;
-    wire        tx_write;
-    wire        tx_ll;
-    wire        tx_sc;
-    reg         llsc_sc_allow;
-
     shared_data_ram #(
         .DEPTH     (`DMEM_DEPTH_DEFAULT),
         .BASE_ADDR (`DMEM_BASE)
@@ -73,15 +65,8 @@ module tb_bus_ctrl;
         .ram_rd_data    (ram_rd_data),
         .ram_wr_en      (ram_wr_en),
         .ram_wr_addr    (ram_wr_addr),
-        .ram_wr_data    (ram_wr_data),
-        .ram_wr_be      (ram_wr_be),
-        .tx_commit      (tx_commit),
-        .tx_owner       (tx_owner),
-        .tx_addr        (tx_addr),
-        .tx_write       (tx_write),
-        .tx_ll          (tx_ll),
-        .tx_sc          (tx_sc),
-        .llsc_sc_allow  (llsc_sc_allow)
+        .ram_wr_data   (ram_wr_data),
+        .ram_wr_be     (ram_wr_be)
     );
 
     initial clk = 1'b0;
@@ -153,6 +138,7 @@ module tb_bus_ctrl;
     reg        err;
     reg        sc_ok;
     integer    i;
+    integer    sc_winner;
 
     initial begin
 `ifdef DUMP_WAVE
@@ -160,7 +146,6 @@ module tb_bus_ctrl;
         $dumpvars(0, tb_bus_ctrl);
 `endif
         reset         = 1'b1;
-        llsc_sc_allow = 1'b0;
         clear_reqs();
 
         #1;
@@ -228,39 +213,87 @@ module tb_bus_ctrl;
         run_single_tx(0, 1'b0, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
         `ASSERT_EQ(rdata, 32'h1234_5678, "T3: RAM must remain untouched after all error txs");
 
-        // 4. LL/SC Hook Path
-        // 4a: LL
-        @(negedge clk);
-        clear_reqs();
-        set_req(8, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111);
-        @(posedge clk);
-        @(negedge clk);
-        clear_reqs();
-        #1;
-        `ASSERT_EQ(tx_commit, 1'b1, "T4a: LL tx_commit=1");
-        `ASSERT_EQ(tx_owner, 4'd8, "T4a: LL tx_owner=8");
-        `ASSERT_EQ(tx_ll, 1'b1, "T4a: LL tx_ll=1");
-        `ASSERT_EQ(tx_write, 1'b0, "T4a: LL tx_write=0");
-        `ASSERT_EQ(rsp_rdata[32*8 +: 32], 32'h1234_5678, "T4a: LL rdata");
-        @(posedge clk);
+        // 4. LL/SC through the real reservation table and controller in bus_ctrl
+        run_single_tx(8, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(err, 1'b0, "T4a: LL has no bus error");
+        `ASSERT_EQ(rdata, 32'h1234_5678, "T4a: LL returns RAM data");
 
-        // 4b: SC with llsc_sc_allow=0 (must fail and not write RAM)
-        llsc_sc_allow = 1'b0;
         run_single_tx(8, 1'b1, 1'b0, 1'b1, `DMEM_BASE + 32'h10, 32'hCAFE_0001, 4'b1111, rdata, err, sc_ok);
-        `ASSERT_EQ(err, 1'b0, "T4b: failed SC has no bus error");
-        `ASSERT_EQ(sc_ok, 1'b0, "T4b: failed SC returns rsp_sc_success=0");
+        `ASSERT_EQ(err, 1'b0, "T4b: reserved SC has no bus error");
+        `ASSERT_EQ(sc_ok, 1'b1, "T4b: reservation makes SC succeed");
         run_single_tx(8, 1'b0, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
-        `ASSERT_EQ(rdata, 32'h1234_5678, "T4b: failed SC must not modify RAM");
+        `ASSERT_EQ(rdata, 32'hCAFE_0001, "T4b: successful SC writes RAM");
 
-        // 4c: SC with llsc_sc_allow=1 (must succeed and write RAM)
-        llsc_sc_allow = 1'b1;
         run_single_tx(8, 1'b1, 1'b0, 1'b1, `DMEM_BASE + 32'h10, 32'hCAFE_0002, 4'b1111, rdata, err, sc_ok);
-        `ASSERT_EQ(err, 1'b0, "T4c: success SC has no bus error");
-        `ASSERT_EQ(sc_ok, 1'b1, "T4c: success SC returns rsp_sc_success=1");
+        `ASSERT_EQ(sc_ok, 1'b0, "T4c: SC consumes reservation and repeated SC fails");
         run_single_tx(8, 1'b0, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
-        `ASSERT_EQ(rdata, 32'hCAFE_0002, "T4c: success SC wrote RAM");
+        `ASSERT_EQ(rdata, 32'hCAFE_0001, "T4c: failed SC does not write RAM");
+
+        run_single_tx(8, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        run_single_tx(9, 1'b1, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'hCAFE_0003, 4'b1111, rdata, err, sc_ok);
+        run_single_tx(8, 1'b1, 1'b0, 1'b1, `DMEM_BASE + 32'h10, 32'hCAFE_0004, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(sc_ok, 1'b0, "T4d: external SW invalidates LL reservation");
+        run_single_tx(0, 1'b0, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(rdata, 32'hCAFE_0003, "T4d: failed SC preserves external SW");
+
+        run_single_tx(8, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        run_single_tx(2, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h02, 32'd0, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(err, 1'b1, "T4e: misaligned LL returns error");
+        run_single_tx(8, 1'b1, 1'b0, 1'b1, `DMEM_BASE + 32'h10, 32'hCAFE_0005, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(sc_ok, 1'b1, "T4e: errored LL does not disturb another reservation");
+
+        run_single_tx(6, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        run_single_tx(7, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        @(negedge clk);
+        clear_reqs();
+        set_req(6, 1'b1, 1'b0, 1'b1, `DMEM_BASE + 32'h10, 32'hCAFE_0006, 4'b1111);
+        set_req(7, 1'b1, 1'b0, 1'b1, `DMEM_BASE + 32'h10, 32'hCAFE_0007, 4'b1111);
+        #1;
+        `ASSERT_TRUE((req_ready == 14'd64) || (req_ready == 14'd128),
+                     "T4e: exactly one contending SC is accepted");
+        if (req_ready[6]) begin
+            sc_winner = 6;
+            @(posedge clk);
+            @(negedge clk);
+            req_valid[6] = 1'b0;
+            #1;
+            `ASSERT_EQ(rsp_valid, 14'd64, "T4e: first response routes to core 6");
+            `ASSERT_EQ(rsp_sc_success[6], 1'b1, "T4e: first SC succeeds");
+            @(posedge clk);
+            #1;
+            `ASSERT_EQ(req_ready, 14'd128, "T4e: waiting core 7 is accepted next");
+            @(posedge clk);
+            @(negedge clk);
+            req_valid[7] = 1'b0;
+            #1;
+            `ASSERT_EQ(rsp_valid, 14'd128, "T4e: second response routes to core 7");
+            `ASSERT_EQ(rsp_sc_success[7], 1'b0, "T4e: second SC fails after invalidation");
+            @(posedge clk);
+        end else begin
+            sc_winner = 7;
+            @(posedge clk);
+            @(negedge clk);
+            req_valid[7] = 1'b0;
+            #1;
+            `ASSERT_EQ(rsp_valid, 14'd128, "T4e: first response routes to core 7");
+            `ASSERT_EQ(rsp_sc_success[7], 1'b1, "T4e: first SC succeeds");
+            @(posedge clk);
+            #1;
+            `ASSERT_EQ(req_ready, 14'd64, "T4e: waiting core 6 is accepted next");
+            @(posedge clk);
+            @(negedge clk);
+            req_valid[6] = 1'b0;
+            #1;
+            `ASSERT_EQ(rsp_valid, 14'd64, "T4e: second response routes to core 6");
+            `ASSERT_EQ(rsp_sc_success[6], 1'b0, "T4e: second SC fails after invalidation");
+            @(posedge clk);
+        end
+        run_single_tx(0, 1'b0, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(rdata, (sc_winner == 6 ? 32'hCAFE_0006 : 32'hCAFE_0007),
+                   "T4e: winning SC value is stored");
 
         // 5. Reset Abort Priority during ACTIVE write
+        run_single_tx(10, 1'b0, 1'b1, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
         @(negedge clk);
         clear_reqs();
         set_req(9, 1'b1, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'hBAD0_BAD0, 4'b1111);
@@ -270,17 +303,20 @@ module tb_bus_ctrl;
         reset = 1'b1; // Assert reset during ACTIVE before response edge!
         #1;
         `ASSERT_EQ(rsp_valid, 14'd0, "T5: reset suppresses rsp_valid");
-        `ASSERT_EQ(tx_commit, 1'b0, "T5: reset suppresses tx_commit");
         `ASSERT_EQ(ram_wr_en, 1'b0, "T5: reset suppresses ram_wr_en");
         @(posedge clk); // Reset edge
         @(negedge clk);
         reset = 1'b0;
 
-        // Verify RAM was NOT overwritten by aborted SW
-        run_single_tx(9, 1'b0, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
-        `ASSERT_EQ(rdata, 32'hCAFE_0002, "T5: aborted SW must not modify RAM");
+        run_single_tx(10, 1'b1, 1'b0, 1'b1, `DMEM_BASE + 32'h10, 32'hBAD0_1010, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(sc_ok, 1'b0, "T5: reset clears reservation");
 
-        $display("PASS: tb_bus_ctrl (timing, single-outstanding, 14 error cases, LL/SC hook, reset abort passed)");
+        // Verify RAM was NOT overwritten by aborted SW or failed SC
+        run_single_tx(9, 1'b0, 1'b0, 1'b0, `DMEM_BASE + 32'h10, 32'd0, 4'b1111, rdata, err, sc_ok);
+        `ASSERT_EQ(rdata, (sc_winner == 6 ? 32'hCAFE_0006 : 32'hCAFE_0007),
+                   "T5: aborted SW must not modify RAM");
+
+        $display("PASS: tb_bus_ctrl (bus, RAM, integrated LL/SC, errors, contention, reset abort passed)");
         $finish;
     end
 

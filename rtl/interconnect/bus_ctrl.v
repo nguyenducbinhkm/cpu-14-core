@@ -1,5 +1,7 @@
 `include "memory_map.vh"
 
+`timescale 1ns/1ps
+
 module bus_ctrl #(
     parameter DMEM_BASE  = `DMEM_BASE,
     parameter DMEM_DEPTH = `DMEM_DEPTH_DEFAULT
@@ -28,16 +30,7 @@ module bus_ctrl #(
     output wire         ram_wr_en,
     output wire [31:0]  ram_wr_addr,
     output wire [31:0]  ram_wr_data,
-    output wire [3:0]   ram_wr_be,
-
-    // Task 3 LL/SC synchronization hook
-    output wire         tx_commit,
-    output wire [3:0]   tx_owner,
-    output wire [31:0]  tx_addr,
-    output wire         tx_write,
-    output wire         tx_ll,
-    output wire         tx_sc,
-    input  wire         llsc_sc_allow
+    output wire [3:0]  ram_wr_be
 );
 
     localparam S_IDLE   = 1'b0;
@@ -52,6 +45,19 @@ module bus_ctrl #(
     reg        active_ll;
     reg        active_sc;
     reg        active_err;
+
+    wire        tx_commit;
+    wire        sc_success;
+    wire        ram_we_allow;
+    wire [13:0] res_valid;
+    wire [419:0] res_word_addr;
+    wire        tbl_set_en;
+    wire [3:0]  tbl_set_core;
+    wire [29:0] tbl_set_addr;
+    wire        tbl_clr_en;
+    wire [3:0]  tbl_clr_core;
+    wire        tbl_inv_en;
+    wire [29:0] tbl_inv_addr;
 
     wire        grant_valid;
     wire [13:0] grant_oh;
@@ -141,21 +147,59 @@ module bus_ctrl #(
 
     // Response & commit signals during S_ACTIVE (reset has priority over commit)
     assign tx_commit = (state == S_ACTIVE) && !reset && !active_err;
-    assign tx_owner  = active_owner;
-    assign tx_addr   = active_addr;
-    assign tx_write  = active_write;
-    assign tx_ll     = active_ll;
-    assign tx_sc     = active_sc;
 
     wire        s_rsp_valid      = (state == S_ACTIVE) && !reset;
     wire        s_rsp_error      = (state == S_ACTIVE) && !reset && active_err;
-    wire        s_rsp_sc_success = tx_commit && active_sc && llsc_sc_allow;
+    wire        s_rsp_sc_success = sc_success;
     wire [31:0] s_rsp_rdata      = (tx_commit && !active_write) ? ram_rd_data : 32'd0;
 
-    assign ram_wr_en   = tx_commit && active_write && (!active_sc || llsc_sc_allow);
+    assign ram_wr_en   = ram_we_allow;
     assign ram_wr_addr = active_addr;
     assign ram_wr_data = active_wdata;
     assign ram_wr_be   = 4'b1111;
+
+    ll_sc_controller #(
+        .N_CORES (14),
+        .ID_W    (4),
+        .ADDR_W  (30)
+    ) u_ll_sc_controller (
+        .txn_commit    (tx_commit),
+        .txn_owner     (active_owner),
+        .txn_write     (active_write),
+        .txn_ll        (active_ll),
+        .txn_sc        (active_sc),
+        .txn_word_addr (active_addr[31:2]),
+        .txn_error     (active_err),
+        .res_valid     (res_valid),
+        .res_word_addr (res_word_addr),
+        .sc_success    (sc_success),
+        .ram_we_allow  (ram_we_allow),
+        .tbl_set_en    (tbl_set_en),
+        .tbl_set_core  (tbl_set_core),
+        .tbl_set_addr  (tbl_set_addr),
+        .tbl_clr_en    (tbl_clr_en),
+        .tbl_clr_core  (tbl_clr_core),
+        .tbl_inv_en    (tbl_inv_en),
+        .tbl_inv_addr  (tbl_inv_addr)
+    );
+
+    reservation_table14 #(
+        .N_CORES (14),
+        .ID_W    (4),
+        .ADDR_W  (30)
+    ) u_reservation_table (
+        .clk           (clk),
+        .reset         (reset),
+        .set_en        (tbl_set_en),
+        .set_core      (tbl_set_core),
+        .set_addr      (tbl_set_addr),
+        .clr_en        (tbl_clr_en),
+        .clr_core      (tbl_clr_core),
+        .inv_en        (tbl_inv_en),
+        .inv_addr      (tbl_inv_addr),
+        .res_valid     (res_valid),
+        .res_word_addr (res_word_addr)
+    );
 
     response_demux14 u_rsp_demux (
         .owner_id         (active_owner),

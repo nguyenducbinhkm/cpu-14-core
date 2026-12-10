@@ -1,5 +1,7 @@
 `include "memory_map.vh"
 
+`timescale 1ns/1ps
+
 module shared_data_ram #(
     parameter DEPTH     = `DMEM_DEPTH_DEFAULT,
     parameter BASE_ADDR = `DMEM_BASE,

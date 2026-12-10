@@ -33,15 +33,6 @@ module tb_interconnect;
     wire [31:0] ram_wr_data;
     wire [3:0]  ram_wr_be;
 
-    // LL/SC hook wires
-    wire        tx_commit;
-    wire [3:0]  tx_owner;
-    wire [31:0] tx_addr;
-    wire        tx_write;
-    wire        tx_ll;
-    wire        tx_sc;
-    reg         llsc_sc_allow;
-
     // 14 Local Instruction ROMs
     reg  [447:0] imem_addr;
     wire [447:0] imem_data;
@@ -99,14 +90,7 @@ module tb_interconnect;
         .ram_wr_en      (ram_wr_en),
         .ram_wr_addr    (ram_wr_addr),
         .ram_wr_data    (ram_wr_data),
-        .ram_wr_be      (ram_wr_be),
-        .tx_commit      (tx_commit),
-        .tx_owner       (tx_owner),
-        .tx_addr        (tx_addr),
-        .tx_write       (tx_write),
-        .tx_ll          (tx_ll),
-        .tx_sc          (tx_sc),
-        .llsc_sc_allow  (llsc_sc_allow)
+        .ram_wr_be      (ram_wr_be)
     );
 
     initial clk = 1'b0;
@@ -296,7 +280,6 @@ module tb_interconnect;
         seed          = 32'hCAFE_2026;
         cycle_cnt     = 0;
         checker_en    = 1'b0;
-        llsc_sc_allow = 1'b0;
         imem_addr     = 448'd0;
         reset         = 1'b1;
         pending_rsp   = 1'b0;
