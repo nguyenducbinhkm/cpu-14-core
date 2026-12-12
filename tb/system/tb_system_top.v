@@ -159,36 +159,36 @@ module tb_system_top;
                 (^rsp_rdata === 1'bx) || (^rsp_sc_success === 1'bx) ||
                 (^rsp_error === 1'bx)) begin
                 $display("FAIL: X/Z detected on system observation ports at cycle %0d", cycles);
-                $finish(1);
+                $fatal(1, "tb_system_top: test failed (see FAIL message above)");
             end
             if (((req_ready != 14'd0) && ((req_ready & (req_ready - 14'd1)) != 14'd0)) ||
                 ((rsp_valid != 14'd0) && ((rsp_valid & (rsp_valid - 14'd1)) != 14'd0)) ||
                 ((req_ready & rsp_valid) != 14'd0)) begin
                 $display("FAIL: invalid bus handshake vectors at cycle %0d ready=0x%04x rsp=0x%04x",
                          cycles, req_ready, rsp_valid);
-                $finish(1);
+                $fatal(1, "tb_system_top: test failed (see FAIL message above)");
             end
             if (rsp_error !== 14'd0) begin
                 $display("FAIL: bus returned an error at cycle %0d error=0x%04x", cycles, rsp_error);
-                $finish(1);
+                $fatal(1, "tb_system_top: test failed (see FAIL message above)");
             end
             if (fault !== 14'd0) begin
                 $display("FAIL: one or more cores faulted: fault=0x%04x done=0x%04x cycle=%0d",
                          fault, done, cycles);
-                $finish(1);
+                $fatal(1, "tb_system_top: test failed (see FAIL message above)");
             end
             if (done === 14'h3fff) begin
                 if (dut.u_shared_data_ram.mem[0] !== EXPECTED_COUNTER) begin
                     $display("FAIL: shared counter expected %0d, got 0x%08x",
                              EXPECTED_COUNTER, dut.u_shared_data_ram.mem[0]);
-                    $finish(1);
+                    $fatal(1, "tb_system_top: test failed (see FAIL message above)");
                 end
                 for (i = 0; i < 14; i = i + 1) begin
                     if (retired[i] == 0 || accepted[i] == 0 || ll_count[i] == 0 ||
                         sc_successes[i] != 10) begin
                         $display("FAIL: incomplete activity on core %0d retire=%0d req=%0d ll=%0d sc_ok=%0d",
                                  i, retired[i], accepted[i], ll_count[i], sc_successes[i]);
-                        $finish(1);
+                        $fatal(1, "tb_system_top: test failed (see FAIL message above)");
                     end
                 end
                 write_metrics;
@@ -206,7 +206,7 @@ module tb_system_top;
                          i, req_addr[32*i +: 32], req_write[i], req_ll[i], req_sc[i], current_wait[i]);
             end
         end
-        $finish(1);
+        $fatal(1, "tb_system_top: test failed (see FAIL message above)");
     end
 
     always @(posedge clk) begin
@@ -291,7 +291,7 @@ module tb_system_top;
                 metrics_fd = $fopen(metrics_path, "w");
                 if (metrics_fd == 0) begin
                     $display("ERROR: unable to open metrics output %0s", metrics_path);
-                    $finish(1);
+                    $fatal(1, "tb_system_top: test failed (see FAIL message above)");
                 end
                 $fdisplay(metrics_fd, "#schema_version=1");
                 $fdisplay(metrics_fd, "#program=%0s", program_name);

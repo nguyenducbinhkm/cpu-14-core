@@ -63,7 +63,7 @@ module system_trace_monitor (
             trace_fd = $fopen(trace_path, "w");
             if (trace_fd == 0) begin
                 $display("ERROR: unable to open trace output %0s", trace_path);
-                $finish(1);
+                $fatal(1, "system_trace_monitor: trace error (see message above)");
             end
             $fdisplay(trace_fd, "#schema_version=1");
             $fdisplay(trace_fd, "#program=%0s", program_name);
@@ -110,7 +110,7 @@ module system_trace_monitor (
                     if (rsp_valid[i]) begin
                         if (!pending[i]) begin
                             $display("ERROR: trace monitor saw response without an accepted request (core %0d)", i);
-                            $finish(1);
+                            $fatal(1, "system_trace_monitor: trace error (see message above)");
                         end
                         $fdisplay(trace_fd, "%0d,%0d,mem_complete,%0d,,,0x%08x,%0s,%0s,%0s,%0d,0x%08x",
                                   cycle_count, event_index, i, pending_addr[i],
