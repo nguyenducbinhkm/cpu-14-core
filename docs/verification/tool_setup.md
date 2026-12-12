@@ -43,12 +43,33 @@ Generated output directories are created by the script; simulator binaries
 remain under the ignored `build/` directory. The workload and expected final
 counter are documented in `programs/expected/multicore/README.md`.
 
+## Task 2 and Task 3 regressions
+
+```powershell
+.\scripts\run_interconnect_tests.ps1
+.\scripts\run_llsc_tests.ps1
+```
+
+`run_llsc_tests.ps1` runs the LL/SC unit tests (`tb_ll_sc_controller`,
+`tb_reservation_table14`), the integrated bus test (`tb_bus_ctrl`), the
+14-requester stress test (`tb_ll_sc`), and the five multicore programs on the
+real 14-core `system_top` (`tb_llsc_programs_<program>`; expected invariants in
+`programs/expected/multicore/README.md`).
+
+## Paths with non-ASCII characters
+
+The Windows builds of `iverilog`, `vvp`, and Java (MARS) cannot open absolute
+paths that contain non-ASCII characters, such as a repository cloned under a
+Vietnamese folder name. Every script therefore runs from the repository root
+and passes only repository-relative paths (`build/...`, `results/...`,
+`filelists/...`) to these tools. Keep new scripts and commands relative.
+
 ## Version record
 
 | Tool | Baseline | Verified version/command |
 | --- | --- | --- |
 | HDL | Verilog-2001 | `iverilog -g2001 -Wall` |
 | Simulator | Icarus Verilog + `vvp` | `Icarus Verilog version 12.0 (devel)`, `vvp 12.0 (devel)` |
-| Waveform viewer | GTKWave (optional) | Not installed on current host; VCD dump supported via `-DumpWave` |
+| Waveform viewer | GTKWave (optional) | Bundled with the Windows Icarus installer on some hosts (`C:\iverilog\gtkwave\bin\gtkwave.exe`); VCD dump via `-DumpWave` or a testbench's `+WAVE` |
 | ISA reference | MARS, delayed branching off | Record exact version and launch/configuration. |
 | Python | Only if scripts require it | Record version when a Python script is introduced. |
