@@ -14,7 +14,9 @@ try {
     if (-not (Test-Path $WavesDir)) { New-Item -ItemType Directory -Path $WavesDir | Out-Null }
 
     Write-Host "=== Task 2: RTL Lint (iverilog -g2001 -Wall) ==="
-    $LintOut = Join-Path $BuildDir "rtl_interconnect_lint.vvp"
+    # Paths passed to iverilog/vvp stay relative to the repository root: the
+    # Windows builds cannot open absolute paths containing non-ASCII characters.
+    $LintOut = "build/rtl_interconnect_lint.vvp"
     & iverilog -g2001 -Wall -I rtl/memory -o $LintOut -f filelists/rtl_interconnect.f
     if ($LASTEXITCODE -ne 0) {
         Write-Error "RTL lint/compile failed with exit code $LASTEXITCODE"
@@ -35,7 +37,7 @@ try {
     foreach ($t in $Tests) {
         $TestName = $t.Name
         $TestFile = $t.File
-        $OutVvp   = Join-Path $BuildDir "$TestName.vvp"
+        $OutVvp   = "build/$TestName.vvp"
 
         Write-Host ""
         Write-Host "=== Running $TestName ==="

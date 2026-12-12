@@ -40,9 +40,12 @@ try {
     $SimulatorId = ($VersionLine -replace '[^A-Za-z0-9._-]', '_')
     $Top = if ($Performance) { "tb_system_perf" } else { "tb_system_top" }
     $RunName = if ($Performance) { "system_atomic_increment_perf" } else { "system_atomic_increment" }
-    $OutputImage = Join-Path $BuildDir "$Top.vvp"
-    $MetricsFile = Join-Path $MetricsDir "$RunName.csv"
-    $TraceFile = Join-Path $TraceDir "$RunName.csv"
+    # Paths passed to iverilog/vvp (including $fopen plusargs) stay relative to
+    # the repository root: the Windows builds cannot open absolute paths that
+    # contain non-ASCII characters.
+    $OutputImage = "build/$Top.vvp"
+    $MetricsFile = "results/metrics/$RunName.csv"
+    $TraceFile = "results/traces/$RunName.csv"
 
     Write-Host "=== Compiling $Top (Icarus Verilog -g2001 -Wall) ==="
     $CompileArgs = @("-g2001", "-Wall", "-I", "rtl/memory", "-I", "tb/common")

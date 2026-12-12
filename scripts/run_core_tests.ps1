@@ -14,7 +14,9 @@ function Invoke-Simulation {
         [string] $Filelist
     )
 
-    $output = Join-Path $buildDir ($Top + '.vvp')
+    # Relative to the repository root: iverilog/vvp on Windows cannot open
+    # absolute paths that contain non-ASCII characters (e.g. Vietnamese folders).
+    $output = 'build/' + $Top + '.vvp'
     & $iverilog.Source -g2001 -I. -s $Top -o $output -f $Filelist
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE

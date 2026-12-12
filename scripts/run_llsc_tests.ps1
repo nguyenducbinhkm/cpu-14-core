@@ -52,12 +52,29 @@ try {
         }
     )
 
+    # System-level LL/SC programs on the real 14-core system_top
+    # (programs/asm/multicore, expected invariants in programs/expected/multicore).
+    $Programs = @("atomic_add", "atomic_swap", "atomic_or", "atomic_and", "spinlock")
+    for ($id = 0; $id -lt $Programs.Count; $id++) {
+        $Tests += @{
+            Name = "tb_llsc_programs_" + $Programs[$id]
+            Sources = @(
+                "-s", "tb_llsc_programs",
+                "-P", "tb_llsc_programs.PROG_ID=$id",
+                "-f", "filelists/rtl_system.f",
+                "tb/system/tb_llsc_programs.v"
+            )
+        }
+    }
+
     $Passed = 0
     $Failed = 0
 
     foreach ($t in $Tests) {
         $TestName = $t.Name
-        $OutVvp = Join-Path $BuildDir "$TestName.vvp"
+        # Relative to the repository root: iverilog/vvp on Windows cannot open
+        # absolute paths that contain non-ASCII characters (e.g. Vietnamese folders).
+        $OutVvp = "build/$TestName.vvp"
 
         Write-Host ""
         Write-Host "=== Running $TestName ==="
